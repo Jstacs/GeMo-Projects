@@ -80,6 +80,9 @@
 		          	<manifest>
 		          		<mainClass>projects.gemoma.GeMoMa</mainClass>
 		          	</manifest>
+		          	<manifestEntries>
+                           <Multi-Release>true</Multi-Release>
+                    </manifestEntries>
 		          </archive>
 		        </configuration>
 		        <phase>package</phase>
@@ -99,6 +102,9 @@
 		          	<manifest>
 		          		<mainClass>projects.gemoseq.TranscriptPrediction</mainClass>
 		          	</manifest>
+		          	<manifestEntries>
+                           <Multi-Release>true</Multi-Release>
+                    </manifestEntries>
 		          </archive>
 		        </configuration>
 		        <phase>package</phase>
