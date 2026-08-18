@@ -118,6 +118,28 @@
               		<goal>single</goal>
             	</goals>
         	</execution>
+        	<execution>
+        		<id>gemoseq-galaxy</id>
+        		<configuration>
+		          <descriptorRefs>
+		            <descriptorRef>jar-with-dependencies</descriptorRef>
+		          </descriptorRefs>
+		          <finalName>GeMoSeqGalaxy-1.2.4</finalName>
+		          <appendAssemblyId>false</appendAssemblyId>
+		          <archive>
+		          	<manifest>
+		          		<mainClass>projects.gemoseq.GeMoSeqGalaxy</mainClass>
+		          	</manifest>
+		          	<manifestEntries>
+                           <Multi-Release>true</Multi-Release>
+                    </manifestEntries>
+		          </archive>
+		        </configuration>
+		        <phase>package</phase>
+            	<goals>
+              		<goal>single</goal>
+            	</goals>
+        	</execution>
         </executions>
       </plugin>
     </plugins>
