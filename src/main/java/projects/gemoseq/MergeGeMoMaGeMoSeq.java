@@ -268,6 +268,7 @@ public class MergeGeMoMaGeMoSeq implements JstacsTool {
 			cdss.sort(GFFComparator.getInstance());
 		}
 		
+		
 		public boolean equalsCDSs(mRNA second) {
 			if(this.cdss.size() != second.cdss.size()) {
 				return false;
@@ -312,6 +313,51 @@ public class MergeGeMoMaGeMoSeq implements JstacsTool {
 				wr.println(en);
 			}
 			
+		}
+		
+		public int getNumExons() {
+			return exons.size() == 0 ? cdss.size() : exons.size();
+		}
+
+		public int numIdenticalBoundaries(mRNA ma) {
+			int n=0;
+			
+			ArrayList<GFFEntry> regionsA = (ArrayList<GFFEntry>) (exons.size() == 0 ? cdss : exons);
+			ArrayList<GFFEntry> regionsB = (ArrayList<GFFEntry>) (ma.exons.size() == 0 ? ma.cdss : ma.exons);
+			
+			for(int i=0;i<regionsA.size();i++) {
+				for(int j=0;j<regionsB.size();j++) {
+					GFFEntry a = regionsA.get(i);
+					GFFEntry b = regionsB.get(j);
+					if(a.start == b.start) {
+						n++;
+					}
+					if(a.end == b.end) {
+						n++;
+					}
+				}
+			}
+			return n;
+		}
+
+		public int sizeOverlap(mRNA ma) {
+			int n=0;
+			
+			ArrayList<GFFEntry> regionsA = (ArrayList<GFFEntry>) (exons.size() == 0 ? cdss : exons);
+			ArrayList<GFFEntry> regionsB = (ArrayList<GFFEntry>) (ma.exons.size() == 0 ? ma.cdss : ma.exons);
+			
+			for(int i=0;i<regionsA.size();i++) {
+				for(int j=0;j<regionsB.size();j++) {
+					GFFEntry a = regionsA.get(i);
+					GFFEntry b = regionsB.get(j);
+					if(a.end <= b.end && a.end > b.start) {
+						n += a.end - b.start;
+					}else if(b.end <= a.end && b.end > a.start) {
+						n += b.end - a.start;
+					}
+				}
+			}
+			return n;
 		}
 		
 	}
@@ -692,6 +738,8 @@ public class MergeGeMoMaGeMoSeq implements JstacsTool {
 			ArrayList<mRNA> ma = gemoma.map.containsKey(chr) ? gemoma.map.get(chr) : new ArrayList<>();
 			ArrayList<mRNA> rna = gemoseq.map.containsKey(chr) ? gemoseq.map.get(chr) : new ArrayList<>();
 			ArrayList<mRNA> joinedList = new ArrayList<>();
+			ArrayList<mRNA> joinedMa = new ArrayList<>();
+			ArrayList<mRNA> joinedRNA = new ArrayList<>();
 			int i=0;
 			int j=0;
 			while(i<ma.size() && j<rna.size()) {
@@ -709,15 +757,15 @@ public class MergeGeMoMaGeMoSeq implements JstacsTool {
 					i++;
 					j++;
 				}else { 
-					if(maRNA.overlaps(rnaRNA)) {
+					/*if(maRNA.overlaps(rnaRNA)) {
 						addToMap(maRNA,rnaRNA,geneMap);
-					}
+					}*/
 					if(cmpRes < 0) {
 						if(mode == Mode.UNION || (mode == Mode.ANNOTATE && includeLow) || maRNA.isStrict()) {
 							if(mode == Mode.ANNOTATE) {
 								maRNA.setConfidence(maRNA.isStrict() ? Confidence.MEDIUM : Confidence.LOW);
 							}
-							joinedList.add(maRNA);
+							joinedMa.add(maRNA);
 						}
 						i++;
 					}else if(cmpRes > 0) {
@@ -725,7 +773,7 @@ public class MergeGeMoMaGeMoSeq implements JstacsTool {
 							if(mode == Mode.ANNOTATE) {
 								rnaRNA.setConfidence(rnaRNA.isStrict() ? Confidence.MEDIUM : Confidence.LOW);
 							}
-							joinedList.add(rnaRNA);
+							joinedRNA.add(rnaRNA);
 						}
 						j++;
 					}
@@ -737,7 +785,7 @@ public class MergeGeMoMaGeMoSeq implements JstacsTool {
 					if(mode == Mode.ANNOTATE) {
 						maRNA.setConfidence(maRNA.isStrict() ? Confidence.MEDIUM : Confidence.LOW);
 					}
-					joinedList.add(maRNA);
+					joinedMa.add(maRNA);
 				}
 				i++;
 			}
@@ -747,19 +795,136 @@ public class MergeGeMoMaGeMoSeq implements JstacsTool {
 					if(mode == Mode.ANNOTATE) {
 						rnaRNA.setConfidence(rnaRNA.isStrict() ? Confidence.MEDIUM : Confidence.LOW);
 					}
-					joinedList.add(rnaRNA);
+					joinedRNA.add(rnaRNA);
 				}
 				j++;
 			}
+			
+			ArrayList<mRNA> joinedList2 = new ArrayList<>();
+
+			findMatches(joinedRNA,joinedList,cmp,geneMap,null);
+			findMatches(joinedMa,joinedList,cmp,geneMap,null);
+			findMatches(joinedRNA,joinedMa,cmp,geneMap,joinedList2);
+			findMatches(joinedMa,joinedRNA,cmp,geneMap,joinedList2);
+			
+			joinedList.addAll(joinedList2);
+			
+			
 			joinedMap.put(chr, joinedList);
 		}
 		
 		return new SplitAndSortedGFF(joinedMap,geneMap);
 		
 	}
+	
+	
+	private void findMatches(ArrayList<mRNA> toMatch, ArrayList<mRNA> list, mRNAComparator cmp,HashMap<String,String> geneMap, ArrayList<mRNA> joinedList) {
+		int i=0;
+		int j=0;
+		while(i<list.size() && j<toMatch.size()) {
+			mRNA reference = list.get(i);
+			mRNA toBeMatched = toMatch.get(j);
+			int cmpRes = cmp.compare(reference, toBeMatched);
+			
+			if(cmpRes == 0) {
+				throw new RuntimeException();
+			}else {
+				if(cmpRes < 0) {
+					i++;
+				}else if(cmpRes > 0) {
+					//System.out.println("search "+toBeMatched);
+					assignGene(toBeMatched, list, i, geneMap);
+					if(joinedList != null) joinedList.add(toBeMatched);
+					j++;
+				}
+			}
+			
+		}
+		while(j<toMatch.size()) {
+			mRNA toBeMatched = toMatch.get(j);
+			//System.out.println("search "+toBeMatched);
+			assignGene(toBeMatched, list, i, geneMap);
+			if(joinedList != null) joinedList.add(toBeMatched);
+			j++;
+		}
+		
+	}
+	
+
+	private void assignGene(mRNA testRNA, ArrayList<mRNA> joinedList, int i, HashMap<String,String> geneMap) {
+		if(joinedList.size() == 0) {
+			return;
+		}
+		if(geneMap.containsKey(testRNA.getParent())) {
+			String target = geneMap.get(testRNA.getParent());
+			while(geneMap.containsKey(target)) {
+				target = geneMap.get(target);
+			}
+			geneMap.put(testRNA.getParent(), target);
+			//System.out.println("return "+geneMap.containsKey(testRNA.getParent())+" "+joinedList.size()+" "+geneMap.get(testRNA.getParent()));
+			return;
+		}
+		//System.out.println("assign");
+		i = Math.min(i, joinedList.size()-1);
+		int l=i+1;
+		int currStart = testRNA.start;
+		while(l > 0 && joinedList.get(l-1).end>currStart && (i-l)<20) {
+			//System.out.println("l: "+joinedList.get(l-1).getID()+" "+joinedList.get(l-1).getParent()+" "+joinedList.get(l-1).end+">"+currStart+" "+i+" "+l);
+			currStart = Math.min(currStart, joinedList.get(l-1).start);
+			l--;
+		}
+		int u=i;
+		while(u<joinedList.size() && joinedList.get(u).start < testRNA.end) {
+			//System.out.println("u: "+joinedList.get(u).start+" "+testRNA.end);
+			u++;
+		}
+		int maxNumBoundaries = 0;
+		int maxOverlap = 0;
+		mRNA maxRNA = null;
+		for(int k=l;k<u;k++) {
+			mRNA ma = joinedList.get(k);
+			//System.out.println("\n"+testRNA+"\n<->\n"+ma+"\n");
+			if(testRNA.overlaps(ma) ) {
+				int numBoundaries = testRNA.numIdenticalBoundaries(ma);
+				int overlap = testRNA.sizeOverlap(ma);
+				//System.out.println(numBoundaries+" "+overlap);
+				if(numBoundaries > maxNumBoundaries || (numBoundaries == maxNumBoundaries && (numBoundaries > 0||testRNA.getNumExons()==1) && overlap > maxOverlap)) {
+					maxRNA = ma;
+					maxNumBoundaries = numBoundaries;
+					maxOverlap = overlap;
+					//System.out.println("set");
+				}
+			}
+		}
+		//System.out.println("assigned "+l+" "+u+" "+maxRNA);
+		if(maxRNA != null) {
+			addToMap(maxRNA,testRNA,geneMap);
+			/*if(assignToList) {
+				addToMap(maxRNA,testRNA,geneMap);
+			}else {
+				addToMap(testRNA,maxRNA,geneMap);
+			}*/
+		}
+	}
 
 	private void addToMap(mRNA maRNA, mRNA rnaRNA, HashMap<String, String> geneMap) {
-		geneMap.put(rnaRNA.getParent(), maRNA.getParent());		
+		if(geneMap.containsKey(rnaRNA.getParent())) {
+			return;
+		}else {
+			String newParent = maRNA.getParent();
+			while(geneMap.containsKey(newParent)) {
+				newParent = geneMap.get(newParent);
+			}
+			try {
+				if(!newParent.equals(rnaRNA.getParent())) {
+					geneMap.put(rnaRNA.getParent(), newParent);
+				}
+			}catch(NullPointerException e) {
+				System.out.println(newParent+" "+maRNA.getParent()+" "+maRNA);
+				throw e;
+			}
+		}
+				
 	}
 
 	private mRNA join(mRNA maRNA, mRNA rnaRNA, HashMap<String, String> geneMap) {
@@ -823,7 +988,7 @@ public class MergeGeMoMaGeMoSeq implements JstacsTool {
 
 	@Override
 	public String getToolVersion() {
-		return "1.2";
+		return "1.2.4";
 	}
 
 	@Override
