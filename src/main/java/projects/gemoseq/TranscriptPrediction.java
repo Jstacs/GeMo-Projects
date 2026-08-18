@@ -793,7 +793,7 @@ public class TranscriptPrediction implements JstacsTool {
 
 	@Override
 	public String getToolVersion() {
-		return "1.2.3";
+		return "1.2.4";
 	}
 
 	@Override

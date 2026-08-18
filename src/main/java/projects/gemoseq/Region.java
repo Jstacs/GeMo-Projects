@@ -1,5 +1,6 @@
 package projects.gemoseq;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -122,9 +123,9 @@ public class Region {
 		
 		int[] sar = splitPoints.toArray();
 		
-		Region[] regions = new Region[splitPoints.length()-1];
-		for(int i=0;i<regions.length;i++) {
-			regions[i] = new Region(maxcov, sample,strand);
+		ArrayList<Region> regions = new ArrayList<Region>(splitPoints.length()-1);
+		for(int i=0;i<regions.size();i++) {
+			regions.set(i, new Region(maxcov, sample,strand));
 		}
 		
 		for(SAMRecord rec : list) {
@@ -134,14 +135,20 @@ public class Region {
 			
 			for(int j=1;j<sar.length;j++) {
 				if(astart >= sar[j-1] && aend < sar[j]) {
-					regions[j-1].addRead(rec);
+					regions.get(j-1).addRead(rec);
 					break;
 				}
 			}
 			
 		}
 		
-		return regions;
+		for(int i=regions.size()-1;i>=0;i--) {
+			if(regions.get(i).list.size()==0) {
+				regions.remove(i);
+			}
+		}
+		
+		return (Region[]) regions.toArray();
 	}
 	
 	private void splitPoints(IntList splitPoints, int start, int end, int[] cov, int maxLen) {
