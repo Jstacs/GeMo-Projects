@@ -33,6 +33,7 @@ import de.jstacs.tools.ToolParameterSet;
 import de.jstacs.tools.ToolResult;
 import de.jstacs.tools.JstacsTool.ResultEntry;
 import de.jstacs.tools.ui.cli.CLI;
+import de.jstacs.utils.IntList;
 
 public class MergeGeMoMaGeMoSeq implements JstacsTool {
 
@@ -321,14 +322,36 @@ public class MergeGeMoMaGeMoSeq implements JstacsTool {
 
 		public int numIdenticalBoundaries(mRNA ma) {
 			int n=0;
+			if(exons.size() > 0) {
+				if(ma.exons.size() > 0) {
+					n = numIdenticalBoundaries(exons, ma.exons);
+				}
+				int temp = numIdenticalBoundaries(exons,ma.cdss);
+				if(temp > n) {
+					n = temp;
+				}
+			}
+			if(ma.exons.size() > 0) {
+				int temp = numIdenticalBoundaries(cdss, ma.exons);
+				if(temp > n) {
+					n = temp;
+				}
+			}
+			int temp = numIdenticalBoundaries(cdss,ma.cdss);
+			if(temp > n) {
+				n = temp;
+			}
 			
-			ArrayList<GFFEntry> regionsA = (ArrayList<GFFEntry>) (exons.size() == 0 ? cdss : exons);
-			ArrayList<GFFEntry> regionsB = (ArrayList<GFFEntry>) (ma.exons.size() == 0 ? ma.cdss : ma.exons);
+			return n;
+		}
+		
+		private int numIdenticalBoundaries(ArrayList regionsA, ArrayList regionsB) {
+			int n=0;
 			
 			for(int i=0;i<regionsA.size();i++) {
 				for(int j=0;j<regionsB.size();j++) {
-					GFFEntry a = regionsA.get(i);
-					GFFEntry b = regionsB.get(j);
+					GFFEntry a = (GFFEntry)regionsA.get(i);
+					GFFEntry b = (GFFEntry)regionsB.get(j);
 					if(a.start == b.start) {
 						n++;
 					}
