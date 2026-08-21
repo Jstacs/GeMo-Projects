@@ -290,7 +290,11 @@ public class AnnotationEvidence extends GeMoMaModule {
 								for( int j = 0; j < att.length; j++ ) {
 									if(att[j].length()>0) {
 										int pos = att[j].indexOf('=');
-										attr.put(att[j].substring(0,pos), att[j].substring(pos+1));
+										if(pos>=0) {
+											attr.put(att[j].substring(0,pos), att[j].substring(pos+1));
+										}else {
+											protocol.appendWarning("malformed annotation: " + t.attributes + "\n");
+										}
 									}
 								}
 								
@@ -317,8 +321,10 @@ public class AnnotationEvidence extends GeMoMaModule {
 								for( int j = 0; j < att.length; j++ ) {
 									if(att[j].length()>0) {
 										int pos = att[j].indexOf('=');
-										String key = att[j].substring(0,pos);
-										annot.append(key+"=" + attr.remove(key) + ";");
+										if(pos >= 0) {
+											String key = att[j].substring(0,pos);
+											annot.append(key+"=" + attr.remove(key) + ";");
+										}
 									}
 								}
 								//add additional attributes
