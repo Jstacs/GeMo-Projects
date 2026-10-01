@@ -631,13 +631,17 @@ public class Tools {
 	}
 	
 	public static BufferedReader openGzOrPlain( String fName ) throws IOException {
-		InputStream ins = new FileInputStream(fName);
+		return openGzOrPlain( new File( fName ) );
+	}
+	
+	public static BufferedReader openGzOrPlain( File f ) throws IOException {
+		InputStream ins = new FileInputStream(f);
 		try {
 			GZIPInputStream gz = new GZIPInputStream(ins);
 			ins = gz;
 		} catch( EOFException | ZipException ze ) {
 			ins.close();
-			ins = new FileInputStream(fName);
+			ins = new FileInputStream(f);
 		}
 		return new BufferedReader( new InputStreamReader(ins) );
 	}
